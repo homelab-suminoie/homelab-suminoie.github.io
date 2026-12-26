@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
-<title>HOME LAB 公開日 お申し込み</title>
+<title>HOME LAB ランチ お申し込み</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   :root{--ink:#1a1a18;--ash:#7a7670;--stone:#c8c4bc;--line:#e2dfd8;--paper:#f5f3ef;--white:#fdfcfa;--green:#5f7566;--amber:#b08a3e;--red:#a05252;}
@@ -69,6 +69,7 @@
   .total{text-align:right;font-size:12.5px;color:var(--ash);margin-top:9px;}
   .total b{color:var(--ink);font-size:15px;font-weight:600;}
 
+  .sub{font-size:12px;color:var(--ash);margin:12px 0 6px;letter-spacing:0.04em;}
   .kids{background:#fbf9f4;border:1px solid #ece5d6;border-radius:8px;padding:11px 13px;font-size:12.5px;color:#7d6a45;line-height:1.75;margin-top:10px;}
 
   .err{background:#fbf3f2;border:1px solid #e5c9c6;color:var(--red);font-size:13px;border-radius:8px;padding:12px 14px;margin-bottom:16px;display:none;line-height:1.8;}
@@ -136,7 +137,7 @@
 	l-28.3937378,0.09165L301.5151367,6.7693925z"/>
 </svg>
 </div>
-    <h1>公開日のご案内<small>OPEN DAY</small></h1>
+    <h1 id="ttl">ランチのご案内<small>LUNCH</small></h1>
     <div class="rule"></div>
   </header>
 
@@ -148,6 +149,7 @@
 <script>
 var API = 'https://script.google.com/macros/s/AKfycbwZ0Ofu-wrSI48kI5Cn_GZJXd8SmaRXz82Lu9B9wkiSrOdsHvhf6drUi9KaF4Jtatd7_w/exec';
 var INFO = null, GUESTS = [], KIDS = [];
+function pw(){ return (INFO && INFO.partWord) ? INFO.partWord : '部'; }
 function phoneTxt(){ return (INFO && INFO.phone) ? INFO.phone : '0120-756-481'; }
 
 function el(id){ return document.getElementById(id); }
@@ -159,7 +161,7 @@ function init(){
   loadOn();
   fetch(API + '?api=info')
     .then(function(r){ return r.json(); })
-    .then(function(info){ INFO = info; loadOff(); render(); })
+    .then(function(info){ INFO = info; loadOff(); if(info.title){ el('ttl').firstChild.nodeValue = info.title; document.title = 'HOME LAB ' + info.title.replace('のご案内','') + ' お申し込み'; } render(); })
     .catch(function(e){ loadOff(); el('app').innerHTML =
       '<div class="state"><div class="ic">⚠</div><h2>読み込めませんでした</h2><p>お手数ですが、時間をおいて再度お試しください。</p></div>'; });
 }
@@ -187,8 +189,9 @@ function formHtml(){
          + '<div class="mk"></div></div>';
   }).join('');
   var anyP = INFO.anyPart || { id:'X', label:'どちらでも可' };
+  var anyNote = anyP.note || (INFO.parts.map(function(p){ return p.label; }).join('・') + 'のいずれかで調整いたします');
   partsHtml += '<div class="partcard" data-v="'+esc(anyP.id)+'" onclick="pickPart(this)">'
-         + '<div><div class="t">'+esc(anyP.label)+'</div><div class="s">第1部・第2部いずれかで調整いたします</div></div>'
+         + '<div><div class="t">'+esc(anyP.label)+'</div><div class="s">'+esc(anyNote)+'</div></div>'
          + '<div class="mk"></div></div>';
   var visits = INFO.visits || [
     { id:'first', label:'今回が初めて' },
@@ -215,7 +218,7 @@ function formHtml(){
 
   + '<div class="err" id="errBox"></div>'
 
-  + '<div class="f"><label>ご希望の部<span class="req">必須</span></label>'
+  + '<div class="f"><label>ご希望の'+esc(pw())+'<span class="req">必須</span></label>'
   +   '<div class="parts" id="p_part">'+partsHtml+'</div></div>'
 
   + '<div class="f"><label>代表者さま お名前<span class="req">必須</span></label>'
@@ -238,8 +241,14 @@ function formHtml(){
   +   '<input type="email" id="f_email" placeholder="example@mail.com" autocomplete="email" inputmode="email">'
   +   '<div class="hint">受付内容の控えをお送りします。</div></div>'
 
-  + '<div class="f"><label>お住まい（市・区）<span class="req">必須</span></label>'
-  +   '<input type="text" id="f_city" placeholder="例：札幌市北区"></div>'
+  + '<div class="f"><label>ご住所<span class="req">必須</span></label>'
+  +   '<div class="hint" style="margin:0 0 8px">番地・号まで、最後までご入力ください。</div>'
+  +   '<div class="sub">都道府県・市区町村<span class="req">必須</span></div>'
+  +   '<input type="text" id="f_city" placeholder="例：北海道札幌市北区">'
+  +   '<div class="sub">町名・番地・号<span class="req">必須</span></div>'
+  +   '<input type="text" id="f_addr1" placeholder="例：北38条西2丁目1-26" autocomplete="address-line1">'
+  +   '<div class="sub">建物名・部屋番号<span class="opt">任意</span></div>'
+  +   '<input type="text" id="f_addr2" placeholder="例：○○マンション101号" autocomplete="address-line2"></div>'
 
   + '<div class="f"><label>HOME LAB へのご来訪<span class="req">必須</span></label>'
   +   '<div class="hint" style="margin:0 0 8px">HOME LAB（1F DAIDOCORO）にいらしたことはありますか？</div>'
@@ -346,6 +355,8 @@ function submit(){
     tel: el('f_tel').value.trim(),
     email: el('f_email').value.trim(),
     city: el('f_city').value.trim(),
+    addr1: el('f_addr1').value.trim(),
+    addr2: el('f_addr2').value.trim(),
     visit: cardVal('p_visit'),
     guests: GUESTS.map(function(g){ return { sex:g.sex, age:g.age }; }),
     kids: KIDS.slice(),
@@ -353,7 +364,7 @@ function submit(){
     allergyDetail: el('f_allergyDetail').value.trim()
   };
   var errs = [];
-  if(!p.part) errs.push('ご希望の部をお選びください');
+  if(!p.part) errs.push('ご希望の'+pw()+'をお選びください');
   if(!p.name) errs.push('代表者さまのお名前をご入力ください');
   if(!p.kana) errs.push('お名前（ふりがな）をご入力ください');
   else if(!/^[ぁ-んゔゝゞー\s　]+$/.test(p.kana)) errs.push('ふりがなは、ひらがなでご入力ください');
@@ -364,7 +375,8 @@ function submit(){
   else if(tel.length < 10 || tel.length > 11) errs.push('お電話番号は10〜11桁でご入力ください');
   if(!p.email) errs.push('メールアドレスをご入力ください');
   else if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email)) errs.push('メールアドレスの形式をご確認ください');
-  if(!p.city) errs.push('お住まい（市・区）をご入力ください');
+  if(!p.city) errs.push('ご住所（都道府県・市区町村）をご入力ください');
+  if(!p.addr1) errs.push('ご住所（町名・番地・号）をご入力ください');
   if(!p.visit) errs.push('HOME LAB へのご来訪経験をお選びください');
   GUESTS.forEach(function(g,i){
     if(!g.sex) errs.push('お連れさま'+(i+1)+'の性別をお選びください');
